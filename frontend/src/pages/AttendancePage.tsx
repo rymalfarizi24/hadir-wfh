@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useAuth } from '../auth/useAuth'
+import { CameraCapture } from '../components/CameraCapture'
 import { PagePlaceholder } from '../components/PagePlaceholder'
+import { cameraSupported } from '../lib/camera'
 import { ApiError } from '../lib/api'
 import {
   ALLOWED_PHOTO_TYPES,
@@ -37,6 +39,7 @@ function ClockInCard() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState<AttendanceType | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -70,14 +73,20 @@ function ClockInCard() {
 
   function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null
-    setFormError(null)
-    setSuccess(null)
 
     if (!file) {
       setPhoto(null)
       setPreview(null)
       return
     }
+
+    acceptPhoto(file)
+  }
+
+  /** One place for the client-side checks, shared by picker and camera. */
+  function acceptPhoto(file: File) {
+    setFormError(null)
+    setSuccess(null)
 
     if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
       setFormError('Foto harus berformat JPG atau PNG.')
@@ -199,17 +208,41 @@ function ClockInCard() {
           )}
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <label className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-              Ambil / pilih foto
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/jpeg,image/png"
-                capture="environment"
-                onChange={choosePhoto}
-                className="sr-only"
-              />
-            </label>
+            {cameraSupported() ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setCameraOpen(true)}
+                  className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+                >
+                  Buka kamera
+                </button>
+                <label className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+                  Pilih dari galeri
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    onChange={choosePhoto}
+                    className="sr-only"
+                  />
+                </label>
+              </>
+            ) : (
+              // No getUserMedia (insecure origin or old browser): let the
+              // phone's own camera app take the photo instead.
+              <label className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+                Ambil / pilih foto
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  capture="environment"
+                  onChange={choosePhoto}
+                  className="sr-only"
+                />
+              </label>
+            )}
             {photo && (
               <button
                 type="button"
@@ -221,7 +254,8 @@ function ClockInCard() {
             )}
           </div>
           <p className="mt-2 text-xs text-slate-500">
-            JPG atau PNG, maksimal 5 MB. Bisa dari kamera atau galeri.
+            JPG atau PNG, maksimal 5 MB. Kamera langsung butuh HTTPS atau
+            localhost.
           </p>
 
           {formError && (
@@ -266,6 +300,16 @@ function ClockInCard() {
           )}
         </div>
       </div>
+
+      {cameraOpen && (
+        <CameraCapture
+          onCapture={(file) => {
+            setCameraOpen(false)
+            acceptPhoto(file)
+          }}
+          onClose={() => setCameraOpen(false)}
+        />
+      )}
     </section>
   )
 }
