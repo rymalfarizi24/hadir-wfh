@@ -27,6 +27,29 @@ export interface MonitoringView {
   summary: { employees: number; checkedIn: number; checkedOut: number };
 }
 
+export interface DashboardAbsentee {
+  id: number;
+  nik: string;
+  name: string;
+  department: string | null;
+}
+
+export interface DashboardView {
+  /** The WIB day the numbers describe, `YYYY-MM-DD`. */
+  date: string;
+  /** Active employees (HRD excluded) expected to attend today. */
+  totalActiveEmployees: number;
+  /** Active employees with a clock-in today. */
+  present: number;
+  /** Active employees without a clock-in today. */
+  notCheckedIn: number;
+  /** Active employees with a clock-out today. */
+  checkedOut: number;
+  /** `present / totalActiveEmployees` as a whole percentage; 0 when nobody is active. */
+  attendanceRate: number;
+  absentees: DashboardAbsentee[];
+}
+
 @Injectable()
 export class MonitoringService {
   constructor(private readonly attendances: MonitoringRepository) {}
@@ -47,6 +70,53 @@ export class MonitoringService {
     );
 
     return { date, ...this.group(records) };
+  }
+
+  /**
+   * Today's headline numbers for HRD, from real data. Only active employees
+   * count; HRD accounts are not expected to attend, so they are excluded
+   * from both the total and the absentees list.
+   */
+  async dashboard(now: Date = new Date()): Promise<DashboardView> {
+    const date = wibDateKey(now);
+    const [activeEmployees, records] = await Promise.all([
+      this.attendances.listActiveEmployees(),
+      this.attendances.forDay(dateKeyToWorkDate(date)),
+    ]);
+
+    const checkedIn = new Set<number>();
+    const checkedOut = new Set<number>();
+
+    for (const record of records) {
+      if (record.type === 'IN') checkedIn.add(record.employee.id);
+      else checkedOut.add(record.employee.id);
+    }
+
+    const present = activeEmployees.filter((employee) =>
+      checkedIn.has(employee.id),
+    ).length;
+    const total = activeEmployees.length;
+
+    return {
+      date,
+      totalActiveEmployees: total,
+      present,
+      notCheckedIn: total - present,
+      // "Sudah pulang" is a subset of "hadir": a clock-out only counts for
+      // someone who also clocked in today.
+      checkedOut: activeEmployees.filter(
+        (employee) => checkedIn.has(employee.id) && checkedOut.has(employee.id),
+      ).length,
+      attendanceRate: total === 0 ? 0 : Math.round((present / total) * 100),
+      absentees: activeEmployees
+        .filter((employee) => !checkedIn.has(employee.id))
+        .map(({ id, nik, name, department }) => ({
+          id,
+          nik,
+          name,
+          department,
+        })),
+    };
   }
 
   private group(records: MonitoringRecord[]): Omit<MonitoringView, 'date'> {

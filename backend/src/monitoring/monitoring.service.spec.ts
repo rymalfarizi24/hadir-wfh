@@ -40,7 +40,7 @@ const budi = {
 const citra = { id: 3, nik: 'EMP0002', name: 'Citra Dewi', department: null };
 
 describe('MonitoringService', () => {
-  const repository = { forDay: vi.fn() };
+  const repository = { forDay: vi.fn(), listActiveEmployees: vi.fn() };
   let service: MonitoringService;
 
   beforeEach(async () => {
@@ -128,6 +128,103 @@ describe('MonitoringService', () => {
       employees: 0,
       checkedIn: 0,
       checkedOut: 0,
+    });
+  });
+
+  describe('dashboard', () => {
+    const dewi = {
+      id: 4,
+      nik: 'EMP0003',
+      name: 'Dewi Lestari',
+      department: null,
+    };
+
+    it('counts only active employees, from today in WIB', async () => {
+      repository.listActiveEmployees.mockResolvedValue([budi, citra, dewi]);
+      repository.forDay.mockResolvedValue([
+        record({ id: 10, type: 'IN', employee: budi }),
+        record({ id: 11, type: 'OUT', employee: budi }),
+        record({ id: 12, type: 'IN', employee: citra }),
+      ]);
+
+      const view = await service.dashboard(morning);
+
+      expect(repository.forDay).toHaveBeenCalledWith(
+        new Date('2026-12-27T00:00:00.000Z'),
+      );
+      expect(view).toMatchObject({
+        date: '2026-12-27',
+        totalActiveEmployees: 3,
+        present: 2,
+        notCheckedIn: 1,
+        checkedOut: 1,
+        attendanceRate: 67,
+      });
+      expect(view.absentees).toEqual([
+        { id: dewi.id, nik: dewi.nik, name: dewi.name, department: null },
+      ]);
+    });
+
+    it('ignores attendance rows of employees who are not active', async () => {
+      // Only budi is active; citra's IN (inactive) must not count.
+      repository.listActiveEmployees.mockResolvedValue([budi]);
+      repository.forDay.mockResolvedValue([
+        record({ id: 10, type: 'IN', employee: budi }),
+        record({ id: 12, type: 'IN', employee: citra }),
+      ]);
+
+      const view = await service.dashboard(morning);
+
+      expect(view.present).toBe(1);
+      expect(view.totalActiveEmployees).toBe(1);
+      expect(view.attendanceRate).toBe(100);
+      expect(view.absentees).toEqual([]);
+    });
+
+    it('counts a clock-out only for an active employee present today', async () => {
+      repository.listActiveEmployees.mockResolvedValue([budi, citra]);
+      // citra clocked out but not in: not "present" and not "checked out".
+      repository.forDay.mockResolvedValue([
+        record({ id: 10, type: 'IN', employee: budi }),
+        record({ id: 13, type: 'OUT', employee: citra }),
+      ]);
+
+      const view = await service.dashboard(morning);
+
+      expect(view.present).toBe(1);
+      expect(view.checkedOut).toBe(0);
+      expect(view.notCheckedIn).toBe(1);
+      expect(view.absentees.map((employee) => employee.id)).toEqual([citra.id]);
+    });
+
+    it('uses the WIB day across midnight', async () => {
+      repository.listActiveEmployees.mockResolvedValue([]);
+      repository.forDay.mockResolvedValue([]);
+
+      const view = await service.dashboard(
+        new Date('2026-12-27T17:30:00.000Z'),
+      );
+
+      expect(view.date).toBe('2026-12-28');
+      expect(repository.forDay).toHaveBeenCalledWith(
+        new Date('2026-12-28T00:00:00.000Z'),
+      );
+    });
+
+    it('reports 0% when no employee is active, without dividing by zero', async () => {
+      repository.listActiveEmployees.mockResolvedValue([]);
+      repository.forDay.mockResolvedValue([]);
+
+      const view = await service.dashboard(morning);
+
+      expect(view).toMatchObject({
+        totalActiveEmployees: 0,
+        present: 0,
+        notCheckedIn: 0,
+        checkedOut: 0,
+        attendanceRate: 0,
+        absentees: [],
+      });
     });
   });
 });

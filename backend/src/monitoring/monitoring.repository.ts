@@ -21,6 +21,17 @@ export type MonitoringRecord = Prisma.AttendanceGetPayload<{
   select: typeof MONITORING_SELECT;
 }>;
 
+const ACTIVE_EMPLOYEE_SELECT = {
+  id: true,
+  nik: true,
+  name: true,
+  department: true,
+} as const;
+
+export type ActiveEmployee = Prisma.EmployeeGetPayload<{
+  select: typeof ACTIVE_EMPLOYEE_SELECT;
+}>;
+
 @Injectable()
 export class MonitoringRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -31,6 +42,18 @@ export class MonitoringRepository {
       where: { workDate, employeeId },
       select: MONITORING_SELECT,
       orderBy: [{ employee: { name: 'asc' } }, { submittedAt: 'asc' }],
+    });
+  }
+
+  /**
+   * Everyone expected to attend: active employees, HRD excluded. Inactive
+   * accounts and HRD are not counted in the dashboard's rate.
+   */
+  listActiveEmployees(): Promise<ActiveEmployee[]> {
+    return this.prisma.employee.findMany({
+      where: { role: 'EMPLOYEE', isActive: true },
+      select: ACTIVE_EMPLOYEE_SELECT,
+      orderBy: [{ name: 'asc' }, { nik: 'asc' }],
     });
   }
 }

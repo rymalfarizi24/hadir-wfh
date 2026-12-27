@@ -5,8 +5,11 @@ import { Test } from '@nestjs/testing';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import request from 'supertest';
 import { configureApp } from '../src/app.setup.js';
-import { wibDateKey } from '../src/attendance/wib.js';
-import type { MonitoringView } from '../src/monitoring/monitoring.service.js';
+import { wibDateKey, workDateFromInstant } from '../src/attendance/wib.js';
+import type {
+  DashboardView,
+  MonitoringView,
+} from '../src/monitoring/monitoring.service.js';
 
 const testDatabaseUrl = new URL(
   process.env.DATABASE_URL ?? 'mysql://root:@localhost:3306/hadirwfh',
@@ -206,5 +209,92 @@ describe('Monitoring (e2e)', () => {
       .delete(`/api/attendances/${attendanceId}`)
       .set('Cookie', hrdCookie)
       .expect(404);
+  });
+
+  describe('dashboard', () => {
+    let inactiveId: number;
+
+    beforeAll(async () => {
+      const suffix = unique();
+      const passwordHash = await hasher.hash('Password123');
+      const inactive = await prisma.employee.create({
+        data: {
+          nik: `MINACT${suffix}`,
+          name: `Zzz Inactive ${suffix}`,
+          email: `inactive-${suffix}@e2e-mon.test`,
+          passwordHash,
+          isActive: false,
+        },
+      });
+      inactiveId = inactive.id;
+
+      // An inactive account's attendance must not count towards today.
+      await prisma.attendance.create({
+        data: {
+          employeeId: inactive.id,
+          workDate: workDateFromInstant(new Date()),
+          type: 'IN',
+          photoPath: 'unused.png',
+        },
+      });
+    });
+
+    it('requires a signed-in HRD', async () => {
+      await request(app.getHttpServer())
+        .get('/api/monitoring/dashboard')
+        .expect(401);
+      await request(app.getHttpServer())
+        .get('/api/monitoring/dashboard')
+        .set('Cookie', employeeCookie)
+        .expect(403);
+    });
+
+    it('summarizes today from real data', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/api/monitoring/dashboard')
+        .set('Cookie', hrdCookie)
+        .expect(200);
+      const body = response.body as DashboardView;
+
+      expect(body.date).toBe(today);
+      expect(body.totalActiveEmployees).toBe(body.present + body.notCheckedIn);
+      expect(body.attendanceRate).toBe(
+        body.totalActiveEmployees === 0
+          ? 0
+          : Math.round((body.present / body.totalActiveEmployees) * 100),
+      );
+
+      const absenteeIds = body.absentees.map((employee) => employee.id);
+      expect(absenteeIds).toContain(absentId);
+      expect(absenteeIds).not.toContain(checkedInId);
+      expect(absenteeIds).not.toContain(inactiveId);
+    });
+
+    it('counts a clock-out for an employee present today', async () => {
+      const before = await request(app.getHttpServer())
+        .get('/api/monitoring/dashboard')
+        .set('Cookie', hrdCookie)
+        .expect(200);
+      const checkedOutBefore = (before.body as DashboardView).checkedOut;
+
+      await request(app.getHttpServer())
+        .post('/api/attendances')
+        .set('Cookie', employeeCookie)
+        .field('type', 'OUT')
+        .attach('photo', PNG, { filename: 'p.png', contentType: 'image/png' })
+        .expect(201);
+
+      const after = await request(app.getHttpServer())
+        .get('/api/monitoring/dashboard')
+        .set('Cookie', hrdCookie)
+        .expect(200);
+      const body = after.body as DashboardView;
+
+      expect(body.checkedOut).toBe(checkedOutBefore + 1);
+      expect(body.present).toBeGreaterThanOrEqual(1);
+      expect(body.absentees.map((employee) => employee.id)).not.toContain(
+        checkedInId,
+      );
+    });
   });
 });
