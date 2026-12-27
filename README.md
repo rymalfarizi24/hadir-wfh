@@ -266,7 +266,6 @@ Jika sebuah baris absensi menunjuk ke file yang hilang, endpoint foto mengembali
 
 ## Keterbatasan yang diketahui
 
-- **Satu database untuk semua.** Tidak ada pemisahan tenant atau multi-perusahaan.
 - **Foto disimpan di disk lokal** (`UPLOAD_DIR`), bukan object storage. Aplikasi dengan lebih dari satu instance harus memakai disk bersama, jika tidak foto hanya ada di instance yang menerima unggahan.
 - **Tanpa paginasi.** Daftar karyawan, riwayat absensi, dan monitoring harian mengembalikan semua baris yang cocok. Akan melambat bila datanya sudah sangat banyak.
 - **Tidak ada pembuatan akun mandiri.** Akun hanya dibuat HRD; karyawan tidak bisa mendaftar, dan tidak ada halaman untuk mengganti password sendiri (hanya HRD yang bisa mereset).
@@ -275,8 +274,6 @@ Jika sebuah baris absensi menunjuk ke file yang hilang, endpoint foto mengembali
 - **Zona waktu tetap WIB.** Asia/Jakarta ditentukan di kode dan tidak bisa diubah lewat konfigurasi.
 - **Kamera langsung butuh secure context** (HTTPS atau `http://localhost`). Di luar itu tombol kamera tidak ditampilkan dan pengguna memilih file dari galeri.
 - **Absensi tidak bisa diubah atau dihapus** lewat aplikasi, termasuk oleh HRD, dan tidak ada koreksi absensi. Ini disengaja agar bukti absen tetap utuh.
-- **Dukungan foto terbatas**: hanya JPG dan PNG, maksimal 5 MB.
-- **Tidak ada backup otomatis.** Backup database dan folder uploads harus dijadwalkan sendiri.
 - **Di luar ruang lingkup versi ini**: GPS/lokasi, pengenalan wajah, cuti dan lembur, penggajian, notifikasi, dan ekspor laporan (lihat `docs/spesifikasi.md`).
 - **Belum ada konfigurasi deployment** (Docker, reverse proxy, atau CI) di repository ini. Untuk produksi, jalankan backend di belakang HTTPS dan set `COOKIE_SECURE=true`.
 
