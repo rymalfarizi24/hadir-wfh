@@ -1,4 +1,3 @@
-import { execSync } from 'node:child_process';
 import type { INestApplication } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
@@ -22,12 +21,6 @@ describe('Auth (e2e)', () => {
   let prisma: import('../src/prisma/prisma.service.js').PrismaService;
 
   beforeAll(async () => {
-    execSync('pnpm exec prisma migrate deploy', {
-      cwd: process.cwd(),
-      env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL },
-      stdio: 'pipe',
-    });
-
     const { AppModule } = await import('../src/app.module.js');
     const { PrismaService } = await import('../src/prisma/prisma.service.js');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -46,7 +39,7 @@ describe('Auth (e2e)', () => {
   afterAll(async () => {
     if (prisma) {
       await prisma.employee.deleteMany({
-        where: { email: { endsWith: '@e2e.test' } },
+        where: { email: { endsWith: '@e2e-auth.test' } },
       });
     }
     await app?.close();
@@ -63,7 +56,7 @@ describe('Auth (e2e)', () => {
         name: 'E2E Employee',
         email:
           overrides.email ??
-          `user${Date.now()}${Math.floor(Math.random() * 1000)}@e2e.test`,
+          `user${Date.now()}${Math.floor(Math.random() * 1000)}@e2e-auth.test`,
         passwordHash: await hasher.hash(overrides.password ?? 'Password123'),
         isActive: overrides.isActive ?? true,
       },
@@ -196,7 +189,7 @@ describe('Auth (e2e)', () => {
       const attempt = () =>
         request(limitedApp.getHttpServer())
           .post('/api/auth/login')
-          .send({ email: 'nobody@e2e.test', password: 'wrong-password' });
+          .send({ email: 'nobody@e2e-auth.test', password: 'wrong-password' });
 
       const statuses: number[] = [];
       for (let i = 0; i < 12; i += 1) {
