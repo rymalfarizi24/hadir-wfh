@@ -3,9 +3,9 @@
 Aplikasi absensi karyawan WFH (bukti foto) dan monitoring absensi untuk Admin HRD.
 Spesifikasi lengkap ada di [`docs/spesifikasi.md`](docs/spesifikasi.md); aturan kontribusi ada di [`AGENTS.md`](AGENTS.md).
 
-Tahap saat ini: **fondasi, autentikasi, dan data karyawan** (Tahap 1–2). Absensi
-dan monitoring menyusul di tahap berikutnya; halaman-halamannya sudah ada sebagai
-penanda dan dilindungi peran.
+Tahap saat ini: **fondasi, autentikasi, data karyawan, dan absensi** (Tahap 1–3).
+Monitoring HRD menyusul di Tahap 4; halamannya sudah ada sebagai penanda dan
+dilindungi peran.
 
 ## Fitur yang sudah berjalan
 
@@ -15,11 +15,22 @@ penanda dan dilindungi peran.
 | Daftar karyawan | HRD | Tabel, pencarian nama/NIK, status aktif |
 | Tambah karyawan | HRD | Password awal minimal 8 karakter, role selalu EMPLOYEE |
 | Ubah karyawan | HRD | Ubah data, reset password, nonaktifkan/aktifkan |
-| Absensi, riwayat, monitoring | — | Menyusul di Tahap 3–4 |
+| Absen masuk dan pulang | Karyawan | Foto dari kamera/galeri, satu kali masing-masing per hari (WIB) |
+| Riwayat absensi | Karyawan | Daftar per hari dengan foto sendiri |
+| Monitoring | HRD | Menyusul di Tahap 4 |
 
 Karyawan tidak pernah dihapus, hanya dinonaktifkan. Akun yang dinonaktifkan langsung
 kehilangan akses (sesi dicek ulang di setiap request) dan tidak bisa login. HRD
 terakhir yang aktif tidak bisa dinonaktifkan.
+
+### Aturan absensi
+
+- Waktu absen diambil dari server dan hari dihitung pada zona WIB (Asia/Jakarta).
+- Satu absen masuk dan satu absen pulang per hari; absen pulang hanya setelah absen masuk.
+- Foto wajib, JPG/PNG (diperiksa dari isi file), maksimal 5 MB.
+- Foto disimpan di luar folder publik (default `backend/uploads/attendances`) dengan
+  nama acak, dan hanya bisa dibuka pemiliknya atau HRD.
+- Tidak ada endpoint untuk mengubah atau menghapus absensi, termasuk untuk HRD.
 
 ## Prasyarat
 
