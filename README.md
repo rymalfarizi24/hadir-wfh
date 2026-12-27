@@ -3,9 +3,23 @@
 Aplikasi absensi karyawan WFH (bukti foto) dan monitoring absensi untuk Admin HRD.
 Spesifikasi lengkap ada di [`docs/spesifikasi.md`](docs/spesifikasi.md); aturan kontribusi ada di [`AGENTS.md`](AGENTS.md).
 
-Tahap saat ini: **fondasi dan autentikasi** (Tahap 1). Absensi, data karyawan, dan
-monitoring menyusul di tahap berikutnya; halaman-halamannya sudah ada sebagai
+Tahap saat ini: **fondasi, autentikasi, dan data karyawan** (Tahap 1–2). Absensi
+dan monitoring menyusul di tahap berikutnya; halaman-halamannya sudah ada sebagai
 penanda dan dilindungi peran.
+
+## Fitur yang sudah berjalan
+
+| Fitur | Peran | Keterangan |
+| --- | --- | --- |
+| Login dan logout | Semua | JWT di cookie httpOnly, diarahkan sesuai peran |
+| Daftar karyawan | HRD | Tabel, pencarian nama/NIK, status aktif |
+| Tambah karyawan | HRD | Password awal minimal 8 karakter, role selalu EMPLOYEE |
+| Ubah karyawan | HRD | Ubah data, reset password, nonaktifkan/aktifkan |
+| Absensi, riwayat, monitoring | — | Menyusul di Tahap 3–4 |
+
+Karyawan tidak pernah dihapus, hanya dinonaktifkan. Akun yang dinonaktifkan langsung
+kehilangan akses (sesi dicek ulang di setiap request) dan tidak bisa login. HRD
+terakhir yang aktif tidak bisa dinonaktifkan.
 
 ## Prasyarat
 
