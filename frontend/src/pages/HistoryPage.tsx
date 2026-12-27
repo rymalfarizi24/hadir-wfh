@@ -56,7 +56,7 @@ export function HistoryPage() {
   const days = useMemo(() => groupByDay(rows), [rows])
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 md:space-y-6">
       <div>
         <h1 className="text-xl font-semibold sm:text-2xl">Riwayat absensi</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -78,57 +78,101 @@ export function HistoryPage() {
       )}
 
       {days.length > 0 && (
-        <Card className="overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tanggal</TableHead>
-                <TableHead>Masuk</TableHead>
-                <TableHead>Pulang</TableHead>
-                <TableHead className="text-right">Foto</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {days.map((day) => (
-                <TableRow key={day.workDate}>
-                  <TableCell className="font-medium">
+        <>
+          {/* Phones: one card per day, no cramped columns. */}
+          <ul className="space-y-3 md:hidden">
+            {days.map((day) => (
+              <li key={day.workDate}>
+                <Card className="p-4">
+                  <p className="font-medium">
                     {formatDateKey(day.workDate, 'short')}
-                  </TableCell>
-                  <TableCell>
-                    <TimeCell entry={day.checkIn} />
-                  </TableCell>
-                  <TableCell>
-                    <TimeCell entry={day.checkOut} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-2">
-                      {day.checkIn && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setViewing(day.checkIn)}
-                        >
-                          <ImageIcon />
-                          Masuk
-                        </Button>
-                      )}
-                      {day.checkOut && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setViewing(day.checkOut)}
-                        >
-                          <ImageIcon />
-                          Pulang
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
+                  </p>
+
+                  <div className="mt-3 space-y-2">
+                    <DayRow label="Masuk" entry={day.checkIn} />
+                    <DayRow label="Pulang" entry={day.checkOut} />
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {day.checkIn && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setViewing(day.checkIn)}
+                      >
+                        <ImageIcon />
+                        Foto masuk
+                      </Button>
+                    )}
+                    {day.checkOut && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setViewing(day.checkOut)}
+                      >
+                        <ImageIcon />
+                        Foto pulang
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+
+          {/* Tablets and up: the same data as a table. */}
+          <Card className="hidden overflow-hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tanggal</TableHead>
+                  <TableHead>Masuk</TableHead>
+                  <TableHead>Pulang</TableHead>
+                  <TableHead className="text-right">Foto</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+              </TableHeader>
+              <TableBody>
+                {days.map((day) => (
+                  <TableRow key={day.workDate}>
+                    <TableCell className="font-medium">
+                      {formatDateKey(day.workDate, 'short')}
+                    </TableCell>
+                    <TableCell>
+                      <TimeCell entry={day.checkIn} />
+                    </TableCell>
+                    <TableCell>
+                      <TimeCell entry={day.checkOut} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+                        {day.checkIn && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setViewing(day.checkIn)}
+                          >
+                            <ImageIcon />
+                            Masuk
+                          </Button>
+                        )}
+                        {day.checkOut && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setViewing(day.checkOut)}
+                          >
+                            <ImageIcon />
+                            Pulang
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </>
       )}
 
       {viewing && (
@@ -138,6 +182,21 @@ export function HistoryPage() {
           onClose={() => setViewing(null)}
         />
       )}
+    </div>
+  )
+}
+
+function DayRow({
+  label,
+  entry,
+}: {
+  label: string
+  entry: AttendanceEntry | null
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 px-3 py-2">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <TimeCell entry={entry} />
     </div>
   )
 }

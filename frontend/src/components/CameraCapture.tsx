@@ -111,17 +111,17 @@ export function CameraCapture({
           ref={videoRef}
           muted
           playsInline
-          className="h-auto max-h-[60vh] w-full object-contain"
+          className="h-auto max-h-[60vh] w-full object-contain md:max-h-[70vh]"
         />
       </div>
 
       {error && <FormError>{error}</FormError>}
 
-      <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button variant="secondary" onClick={onClose} className="sm:w-auto">
           Batal
         </Button>
-        <Button onClick={capture} disabled={!ready || capturing}>
+        <Button onClick={capture} disabled={!ready || capturing} className="sm:w-auto">
           {capturing && <LoaderCircle className="animate-spin" />}
           {capturing ? 'Memproses…' : 'Ambil Foto'}
         </Button>

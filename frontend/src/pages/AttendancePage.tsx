@@ -39,7 +39,7 @@ export function AttendancePage() {
   if (!user) return null
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 md:space-y-6">
       <div>
         <p className="text-sm text-muted-foreground">Halo, {user.name}</p>
         <h1 className="text-xl font-semibold sm:text-2xl">Absensi hari ini</h1>
@@ -233,12 +233,10 @@ function ClockInCard() {
   return (
     <>
       <Card>
-        <CardHeader>
-          <div>
+        <CardHeader className="gap-2">
+          <div className="min-w-0">
             <CardTitle>Status hari ini</CardTitle>
-            <CardDescription>
-              {formatDateKey(today?.workDate ?? '')} · waktu dicatat server (WIB)
-            </CardDescription>
+            <CardDescription>{formatDateKey(today?.workDate ?? '')} · waktu dicatat server (WIB)</CardDescription>
           </div>
           {done ? (
             <Badge variant="success">
@@ -252,18 +250,20 @@ function ClockInCard() {
           )}
         </CardHeader>
 
-        <CardContent className="space-y-3 pt-4">
-          <StatusRow label="Absen masuk" entry={today?.checkIn ?? null} />
-          <StatusRow label="Absen pulang" entry={today?.checkOut ?? null} />
+        <CardContent className="space-y-3 pt-4 sm:space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <StatusRow label="Absen masuk" entry={today?.checkIn ?? null} />
+            <StatusRow label="Absen pulang" entry={today?.checkOut ?? null} />
+          </div>
 
           {!done && (
-            <div className="space-y-3 rounded-lg border border-border p-3">
+            <div className="space-y-3 rounded-lg border border-border p-3 sm:p-4">
               {preview ? (
                 <div className="relative">
                   <img
                     src={preview}
                     alt="Pratinjau foto absensi"
-                    className="max-h-56 w-full rounded-lg bg-muted object-contain"
+                    className="max-h-56 w-full rounded-lg bg-muted object-contain sm:max-h-72 md:max-h-80"
                   />
                   <Button
                     type="button"
@@ -283,12 +283,12 @@ function ClockInCard() {
                 </EmptyState>
               )}
 
-              <div className="flex flex-wrap gap-2">
+              <div className="grid gap-2 sm:flex sm:flex-wrap">
                 {cameraSupported() && (
                   <Button
                     type="button"
                     variant="secondary"
-                    className="flex-1"
+                    className="sm:flex-1"
                     disabled={!canTakePhoto}
                     onClick={() => setCameraOpen(true)}
                   >
@@ -299,7 +299,7 @@ function ClockInCard() {
                 <Button
                   type="button"
                   variant="secondary"
-                  className="flex-1"
+                  className="sm:flex-1"
                   disabled={!canTakePhoto}
                   onClick={() => fileInput.current?.click()}
                 >
@@ -325,7 +325,8 @@ function ClockInCard() {
           {formError && <FormError>{formError}</FormError>}
           {success && <FormSuccess>{success}</FormSuccess>}
 
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          {/* Two wide buttons side by side, stacked on very narrow phones. */}
+          <div className="grid gap-3 pt-1 min-[380px]:grid-cols-2">
             <Button
               size="lg"
               onClick={() => void submit('IN')}
