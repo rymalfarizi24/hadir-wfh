@@ -1,8 +1,10 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
-import { AppLayout } from './components/AppLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { EmployeeLayout } from './components/layouts/EmployeeLayout'
+import { HrdLayout } from './components/layouts/HrdLayout'
 import { AttendancePage } from './pages/AttendancePage'
+import { DashboardPage } from './pages/DashboardPage'
 import { EmployeesPage } from './pages/EmployeesPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { LoginPage } from './pages/LoginPage'
@@ -14,16 +16,25 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route element={<ProtectedRoute />}>
-            <Route element={<AppLayout />}>
+
+          {/* Employee area. */}
+          <Route element={<ProtectedRoute role="EMPLOYEE" />}>
+            <Route element={<EmployeeLayout />}>
               <Route path="/" element={<AttendancePage />} />
               <Route path="/history" element={<HistoryPage />} />
-              <Route element={<ProtectedRoute role="HRD" />}>
-                <Route path="/employees" element={<EmployeesPage />} />
-                <Route path="/monitoring" element={<MonitoringPage />} />
-              </Route>
             </Route>
           </Route>
+
+          {/* HRD area. */}
+          <Route element={<ProtectedRoute role="HRD" />}>
+            <Route element={<HrdLayout />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/employees" element={<EmployeesPage />} />
+              <Route path="/monitoring" element={<MonitoringPage />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

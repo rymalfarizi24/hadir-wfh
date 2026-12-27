@@ -1,33 +1,50 @@
+import {
+  Camera,
+  Check,
+  Images,
+  LoaderCircle,
+  X,
+} from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useAuth } from '../auth/useAuth'
 import { CameraCapture } from '../components/CameraCapture'
-import { PagePlaceholder } from '../components/PagePlaceholder'
-import { cameraSupported } from '../lib/camera'
-import { formatDateKey, formatWibTime } from '../lib/format'
+import { EmptyState, FormError, FormSuccess } from '../components/Feedback'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '../components/ui/card'
 import { ApiError } from '../lib/api'
 import {
   ALLOWED_PHOTO_TYPES,
   MAX_PHOTO_BYTES,
   getTodayAttendance,
   submitAttendance,
+  type AttendanceEntry,
   type AttendanceType,
   type TodayAttendance,
 } from '../lib/attendance'
+import { cameraSupported } from '../lib/camera'
+import { formatDateKey, formatWibTime } from '../lib/format'
 
 export function AttendancePage() {
   const { user } = useAuth()
 
-  // HRD signs in to monitor; clocking in is an employee action.
-  if (user?.role === 'HRD') {
-    return (
-      <PagePlaceholder
-        title="Selamat datang"
-        description="Gunakan menu Data karyawan dan Monitoring untuk mengelola absensi."
-      />
-    )
-  }
+  if (!user) return null
 
-  return <ClockInCard />
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-sm text-muted-foreground">Halo, {user.name}</p>
+        <h1 className="text-xl font-semibold sm:text-2xl">Absensi hari ini</h1>
+      </div>
+      <ClockInCard />
+    </div>
+  )
 }
 
 function ClockInCard() {
@@ -159,16 +176,21 @@ function ClockInCard() {
   }
 
   if (loading) {
-    return <p className="text-slate-500">Memuat status absensi…</p>
+    return (
+      <div className="flex items-center justify-center gap-2 rounded-[var(--radius-card)] border border-border bg-background py-12 text-sm text-muted-foreground">
+        <LoaderCircle className="size-4 animate-spin" />
+        Memuat status absensi…
+      </div>
+    )
   }
 
   if (loadError) {
     return (
-      <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-        {loadError}{' '}
-        <button type="button" onClick={() => void retry()} className="underline">
+      <div className="space-y-3">
+        <FormError>{loadError}</FormError>
+        <Button variant="secondary" onClick={() => void retry()}>
           Coba lagi
-        </button>
+        </Button>
       </div>
     )
   }
@@ -176,131 +198,138 @@ function ClockInCard() {
   const hasIn = Boolean(today?.checkIn)
   const hasOut = Boolean(today?.checkOut)
   const done = hasIn && hasOut
+  const canTakePhoto = !done && !submitting
 
   return (
-    <section>
-      <h1 className="text-2xl font-semibold text-slate-900">Absensi hari ini</h1>
-      <p className="mt-1 text-slate-600">
-        {formatDate(today?.workDate ?? '')} · waktu dicatat oleh server (WIB)
-      </p>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-medium text-slate-500">Status</h2>
-          <dl className="mt-3 space-y-3">
-            <StatusRow label="Absen masuk" entry={today?.checkIn ?? null} />
-            <StatusRow label="Absen pulang" entry={today?.checkOut ?? null} />
-          </dl>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-medium text-slate-500">Foto bukti</h2>
-
-          {preview ? (
-            <img
-              src={preview}
-              alt="Pratinjau foto absensi"
-              className="mt-3 max-h-64 w-full rounded-lg bg-slate-100 object-contain"
-            />
+    <>
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Status hari ini</CardTitle>
+            <CardDescription>
+              {formatDateKey(today?.workDate ?? '')} · waktu dicatat server (WIB)
+            </CardDescription>
+          </div>
+          {done ? (
+            <Badge variant="success">
+              <Check />
+              Lengkap
+            </Badge>
+          ) : hasIn ? (
+            <Badge variant="warning">Belum pulang</Badge>
           ) : (
-            <div className="mt-3 flex h-40 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-500">
-              Belum ada foto dipilih
-            </div>
+            <Badge variant="neutral">Belum absen</Badge>
           )}
+        </CardHeader>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {cameraSupported() ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setCameraOpen(true)}
-                  className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
-                >
-                  Buka kamera
-                </button>
-                <label className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                  Pilih dari galeri
-                  <input
-                    ref={fileInput}
-                    type="file"
-                    accept="image/jpeg,image/png"
-                    onChange={choosePhoto}
-                    className="sr-only"
+        <CardContent className="space-y-3 pt-4">
+          <StatusRow label="Absen masuk" entry={today?.checkIn ?? null} />
+          <StatusRow label="Absen pulang" entry={today?.checkOut ?? null} />
+
+          {!done && (
+            <div className="space-y-3 rounded-lg border border-border p-3">
+              {preview ? (
+                <div className="relative">
+                  <img
+                    src={preview}
+                    alt="Pratinjau foto absensi"
+                    className="max-h-56 w-full rounded-lg bg-muted object-contain"
                   />
-                </label>
-              </>
-            ) : (
-              // No getUserMedia (insecure origin or old browser): let the
-              // phone's own camera app take the photo instead.
-              <label className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                Ambil / pilih foto
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    aria-label="Hapus foto"
+                    onClick={resetPhoto}
+                    className="absolute top-2 right-2 border-none bg-background/90 backdrop-blur"
+                  >
+                    <X />
+                  </Button>
+                </div>
+              ) : (
+                <EmptyState className="py-6">
+                  <Camera className="mx-auto mb-2 size-6" aria-hidden="true" />
+                  Belum ada foto dipilih
+                </EmptyState>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                {cameraSupported() && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="flex-1"
+                    disabled={!canTakePhoto}
+                    onClick={() => setCameraOpen(true)}
+                  >
+                    <Camera />
+                    Ambil foto
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="flex-1"
+                  disabled={!canTakePhoto}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  <Images />
+                  Galeri
+                </Button>
                 <input
                   ref={fileInput}
                   type="file"
                   accept="image/jpeg,image/png"
-                  capture="environment"
+                  capture={cameraSupported() ? undefined : 'environment'}
                   onChange={choosePhoto}
+                  disabled={!canTakePhoto}
                   className="sr-only"
                 />
-              </label>
-            )}
-            {photo && (
-              <button
-                type="button"
-                onClick={resetPhoto}
-                className="text-sm text-slate-500 underline"
-              >
-                Hapus foto
-              </button>
-            )}
-          </div>
-          <p className="mt-2 text-xs text-slate-500">
-            JPG atau PNG, maksimal 5 MB. Kamera langsung butuh HTTPS atau
-            localhost.
-          </p>
-
-          {formError && (
-            <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-              {formError}
-            </p>
-          )}
-          {success && (
-            <p role="status" className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-              {success}
-            </p>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                JPG atau PNG, maksimal 5 MB.
+              </p>
+            </div>
           )}
 
-          <div className="mt-4 flex gap-2">
-            <button
-              type="button"
+          {formError && <FormError>{formError}</FormError>}
+          {success && <FormSuccess>{success}</FormSuccess>}
+
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <Button
+              size="lg"
               onClick={() => void submit('IN')}
               disabled={hasIn || submitting !== null || !photo}
-              className="flex-1 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40"
             >
-              {submitting === 'IN' ? 'Menyimpan…' : 'Absen masuk'}
-            </button>
-            <button
-              type="button"
+              {submitting === 'IN' && <LoaderCircle className="animate-spin" />}
+              Absen masuk
+            </Button>
+            <Button
+              size="lg"
+              variant="secondary"
               onClick={() => void submit('OUT')}
               disabled={!hasIn || hasOut || submitting !== null || !photo}
-              className="flex-1 rounded-md border border-slate-900 px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-40"
             >
-              {submitting === 'OUT' ? 'Menyimpan…' : 'Absen pulang'}
-            </button>
+              {submitting === 'OUT' && (
+                <LoaderCircle className="animate-spin" />
+              )}
+              Absen pulang
+            </Button>
           </div>
 
-          {done && (
-            <p className="mt-3 text-sm text-slate-500">
+          {done ? (
+            <p className="text-center text-sm text-primary">
               Absensi hari ini sudah lengkap.
             </p>
-          )}
-          {!hasIn && (
-            <p className="mt-3 text-xs text-slate-500">
-              Tombol absen pulang aktif setelah Anda absen masuk.
+          ) : (
+            <p className="text-center text-xs text-muted-foreground">
+              {hasIn
+                ? 'Ambil foto, lalu tekan Absen pulang.'
+                : 'Absen pulang aktif setelah Anda absen masuk.'}
             </p>
           )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {cameraOpen && (
         <CameraCapture
@@ -311,7 +340,7 @@ function ClockInCard() {
           onClose={() => setCameraOpen(false)}
         />
       )}
-    </section>
+    </>
   )
 }
 
@@ -320,20 +349,23 @@ function StatusRow({
   entry,
 }: {
   label: string
-  entry: { submittedAt: string } | null
+  entry: AttendanceEntry | null
 }) {
   return (
-    <div className="flex items-center justify-between">
-      <dt className="text-slate-600">{label}</dt>
-      <dd className={entry ? 'font-medium text-slate-900' : 'text-slate-400'}>
-        {entry ? formatTime(entry.submittedAt) : 'Belum'}
-      </dd>
+    <div className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-2.5">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span
+        className={
+          entry
+            ? 'text-sm font-semibold tabular-nums'
+            : 'text-sm text-muted-foreground'
+        }
+      >
+        {entry ? `${formatWibTime(entry.submittedAt)} WIB` : 'Belum'}
+      </span>
     </div>
   )
 }
-
-const formatDate = (key: string) => formatDateKey(key)
-const formatTime = (iso: string) => formatWibTime(iso)
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {

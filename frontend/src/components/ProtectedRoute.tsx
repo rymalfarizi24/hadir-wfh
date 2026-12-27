@@ -12,7 +12,7 @@ export function ProtectedRoute({ role }: { role?: Role }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-slate-500">
+      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
         Memuat…
       </div>
     )
@@ -23,8 +23,13 @@ export function ProtectedRoute({ role }: { role?: Role }) {
   }
 
   if (role && user.role !== role) {
-    return <Navigate to="/" replace />
+    // Someone landed on a page for the other role: send them home.
+    return <Navigate to={homeFor(user.role)} replace />
   }
 
   return <Outlet />
+}
+
+function homeFor(role: 'EMPLOYEE' | 'HRD'): string {
+  return role === 'HRD' ? '/dashboard' : '/'
 }

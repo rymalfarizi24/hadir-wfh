@@ -1,13 +1,43 @@
+import {
+  CalendarDays,
+  Image as ImageIcon,
+  LoaderCircle,
+  RotateCcw,
+} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { EmptyState, FormError } from '../components/Feedback'
 import { PhotoViewer } from '../components/PhotoViewer'
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../components/ui'
 import { ApiError } from '../lib/api'
-import { formatDateKey, formatWibTime, wibToday } from '../lib/format'
-import { getMonitoring, type AttendanceCell, type MonitoringView } from '../lib/monitoring'
 import { listEmployees, type Employee } from '../lib/employees'
+import { formatDateKey, formatWibTime, wibToday } from '../lib/format'
+import {
+  getMonitoring,
+  type AttendanceCell,
+  type MonitoringView,
+} from '../lib/monitoring'
+
+const ALL_EMPLOYEES = 'all'
 
 export function MonitoringPage() {
   const [date, setDate] = useState(wibToday())
-  const [employeeId, setEmployeeId] = useState('')
+  const [employeeId, setEmployeeId] = useState(ALL_EMPLOYEES)
   const [view, setView] = useState<MonitoringView | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -29,7 +59,10 @@ export function MonitoringPage() {
     let cancelled = false
     const timer = setTimeout(() => {
       setLoading(true)
-      getMonitoring(date, employeeId ? Number(employeeId) : undefined)
+      getMonitoring(
+        date,
+        employeeId === ALL_EMPLOYEES ? undefined : Number(employeeId),
+      )
         .then((result) => {
           if (!cancelled) {
             setView(result)
@@ -56,144 +89,147 @@ export function MonitoringPage() {
   )
 
   return (
-    <section>
-      <h1 className="text-2xl font-semibold text-slate-900">Monitoring absensi</h1>
-      <p className="mt-1 text-slate-600">
-        {formatDateKey(date)} · hanya lihat, data absensi tidak bisa diubah.
-      </p>
-
-      <div className="mt-6 flex flex-wrap items-end gap-4">
-        <label className="text-sm font-medium text-slate-700">
-          Tanggal
-          <input
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            className="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
-          />
-        </label>
-
-        <label className="text-sm font-medium text-slate-700">
-          Karyawan
-          <select
-            value={employeeId}
-            onChange={(event) => setEmployeeId(event.target.value)}
-            className="mt-1 block min-w-52 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
-          >
-            <option value="">Semua karyawan</option>
-            {employees.map((employee) => (
-              <option key={employee.id} value={employee.id}>
-                {employee.name} — {employee.nik}
-                {employee.isActive ? '' : ' (nonaktif)'}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <button
-          type="button"
-          onClick={() => {
-            setDate(wibToday())
-            setEmployeeId('')
-          }}
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-        >
-          Hari ini
-        </button>
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-xl font-semibold sm:text-2xl">Monitoring absensi</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {formatDateKey(date)} · hanya lihat, data absensi tidak bisa diubah.
+        </p>
       </div>
 
-      {view && !loading && (
-        <div className="mt-4 flex flex-wrap gap-2 text-sm text-slate-600">
-          <span className="rounded-full bg-white px-3 py-1 shadow-sm ring-1 ring-slate-200">
-            {view.summary.employees} karyawan hadir
-          </span>
-          <span className="rounded-full bg-white px-3 py-1 shadow-sm ring-1 ring-slate-200">
-            Masuk: {view.summary.checkedIn}
-          </span>
-          <span className="rounded-full bg-white px-3 py-1 shadow-sm ring-1 ring-slate-200">
-            Pulang: {view.summary.checkedOut}
-          </span>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1.5">
+          <label htmlFor="monitoring-date" className="text-sm font-medium">
+            Tanggal
+          </label>
+          <div className="relative">
+            <CalendarDays
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              id="monitoring-date"
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+              className="w-44 pl-9"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="monitoring-employee" className="text-sm font-medium">
+            Karyawan
+          </label>
+          <Select value={employeeId} onValueChange={setEmployeeId}>
+            <SelectTrigger id="monitoring-employee" className="w-60">
+              <SelectValue placeholder="Semua karyawan" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_EMPLOYEES}>Semua karyawan</SelectItem>
+              {employees.map((employee) => (
+                <SelectItem key={employee.id} value={String(employee.id)}>
+                  {employee.name} — {employee.nik}
+                  {employee.isActive ? '' : ' (nonaktif)'}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setDate(wibToday())
+            setEmployeeId(ALL_EMPLOYEES)
+          }}
+        >
+          <RotateCcw />
+          Hari ini
+        </Button>
+      </div>
+
+      {view && !loading && view.rows.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="outline">Hadir: {view.summary.employees}</Badge>
+          <Badge variant="success">Masuk: {view.summary.checkedIn}</Badge>
+          <Badge variant="neutral">Pulang: {view.summary.checkedOut}</Badge>
         </div>
       )}
 
-      {error && (
-        <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
+      {error && <FormError>{error}</FormError>}
+
+      {loading && !view && (
+        <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+          <LoaderCircle className="size-4 animate-spin" />
+          Memuat…
+        </div>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Karyawan</th>
-              <th className="px-4 py-3">Divisi</th>
-              <th className="px-4 py-3">Absen masuk</th>
-              <th className="px-4 py-3">Absen pulang</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {loading && !view && (
-              <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
-                  Memuat…
-                </td>
-              </tr>
-            )}
-            {!loading && view?.rows.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
-                  Tidak ada absensi pada tanggal ini.
-                </td>
-              </tr>
-            )}
-            {view?.rows.map((row) => {
-              const employee = employeesById.get(row.employeeId)
+      {!loading && view?.rows.length === 0 && (
+        <EmptyState>Tidak ada absensi pada tanggal ini.</EmptyState>
+      )}
 
-              return (
-                <tr key={row.employeeId}>
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-slate-900">{row.name}</div>
-                    <div className="font-mono text-xs text-slate-500">{row.nik}</div>
-                    {employee && !employee.isActive && (
-                      <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">
-                        Nonaktif
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">{row.department ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <Cell
-                      cell={row.checkIn}
-                      onView={() =>
-                        row.checkIn &&
-                        setViewing({
-                          cell: row.checkIn,
-                          employeeName: row.name,
-                          type: 'IN',
-                        })
-                      }
-                    />
-                  </td>
-                  <td className="px-4 py-3">
-                    <Cell
-                      cell={row.checkOut}
-                      onView={() =>
-                        row.checkOut &&
-                        setViewing({
-                          cell: row.checkOut,
-                          employeeName: row.name,
-                          type: 'OUT',
-                        })
-                      }
-                    />
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+      {view && view.rows.length > 0 && (
+        <Card className="overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Karyawan</TableHead>
+                <TableHead>Divisi</TableHead>
+                <TableHead>Absen masuk</TableHead>
+                <TableHead>Absen pulang</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {view.rows.map((row) => {
+                const employee = employeesById.get(row.employeeId)
+
+                return (
+                  <TableRow key={row.employeeId}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{row.name}</div>
+                      <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+                        {row.nik}
+                        {employee && !employee.isActive && (
+                          <Badge variant="neutral">Nonaktif</Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>{row.department ?? '—'}</TableCell>
+                    <TableCell>
+                      <Cell
+                        cell={row.checkIn}
+                        onView={() =>
+                          row.checkIn &&
+                          setViewing({
+                            cell: row.checkIn,
+                            employeeName: row.name,
+                            type: 'IN',
+                          })
+                        }
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Cell
+                        cell={row.checkOut}
+                        onView={() =>
+                          row.checkOut &&
+                          setViewing({
+                            cell: row.checkOut,
+                            employeeName: row.name,
+                            type: 'OUT',
+                          })
+                        }
+                      />
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
 
       {viewing && (
         <PhotoViewer
@@ -202,23 +238,33 @@ export function MonitoringPage() {
           onClose={() => setViewing(null)}
         />
       )}
-    </section>
+    </div>
   )
 }
 
-function Cell({ cell, onView }: { cell: AttendanceCell | null; onView: () => void }) {
-  if (!cell) return <span className="text-slate-400">—</span>
+function Cell({
+  cell,
+  onView,
+}: {
+  cell: AttendanceCell | null
+  onView: () => void
+}) {
+  if (!cell) return <span className="text-muted-foreground">—</span>
 
   return (
     <div className="flex items-center gap-2">
-      <span className="font-medium text-slate-900">{formatWibTime(cell.submittedAt)}</span>
-      <button
-        type="button"
+      <span className="font-medium tabular-nums">
+        {formatWibTime(cell.submittedAt)}
+      </span>
+      <Button
+        variant="secondary"
+        size="sm"
         onClick={onView}
-        className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+        aria-label="Lihat foto"
       >
+        <ImageIcon />
         Foto
-      </button>
+      </Button>
     </div>
   )
 }

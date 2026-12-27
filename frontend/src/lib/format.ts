@@ -26,3 +26,41 @@ export function formatWibTime(iso: string): string {
     timeZone: WIB_TIME_ZONE,
   }).format(new Date(iso))
 }
+
+/** Today's date in WIB, spelled out ("Jumat, 27 Desember 2026"). */
+export function formatTodayWib(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: WIB_TIME_ZONE,
+  }).format(date)
+}
+
+/** Greeting for the WIB hour of the moment: pagi, siang, sore, or malam. */
+export function wibGreeting(date: Date = new Date()): string {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit',
+      hour12: false,
+      timeZone: WIB_TIME_ZONE,
+    }).format(date),
+  )
+
+  if (hour < 11) return 'Selamat pagi'
+  if (hour < 15) return 'Selamat siang'
+  if (hour < 18) return 'Selamat sore'
+  return 'Selamat malam'
+}
+
+/** The WIB clock time with seconds, for the header clock. */
+export function formatWibClock(date: Date): string {
+  return new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+    timeZone: WIB_TIME_ZONE,
+  }).format(date)
+}

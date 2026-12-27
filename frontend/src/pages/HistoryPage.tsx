@@ -1,5 +1,18 @@
+import { Image as ImageIcon, LoaderCircle } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { EmptyState, FormError } from '../components/Feedback'
 import { PhotoViewer } from '../components/PhotoViewer'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import {
+  Card,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../components/ui'
 import { ApiError } from '../lib/api'
 import { getMyHistory, type AttendanceEntry } from '../lib/attendance'
 import { formatDateKey, formatWibTime } from '../lib/format'
@@ -47,82 +60,102 @@ export function HistoryPage() {
   const days = useMemo(() => groupByDay(rows), [rows])
 
   return (
-    <section>
-      <h1 className="text-2xl font-semibold text-slate-900">Riwayat absensi</h1>
-      <p className="mt-1 text-slate-600">
-        Absensi Anda sendiri, terbaru di atas.
-      </p>
-
-      {error && (
-        <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-semibold sm:text-2xl">Riwayat absensi</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Absensi Anda sendiri, terbaru di atas.
         </p>
+      </div>
+
+      {error && <FormError>{error}</FormError>}
+
+      {loading && (
+        <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+          <LoaderCircle className="size-4 animate-spin" />
+          Memuat…
+        </div>
       )}
 
-      {loading && <p className="mt-6 text-slate-500">Memuat…</p>}
-
       {!loading && !error && days.length === 0 && (
-        <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">
-          Belum ada absensi.
-        </div>
+        <EmptyState>Belum ada absensi.</EmptyState>
       )}
 
       {days.length > 0 && (
-        <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Tanggal</th>
-                <th className="px-4 py-3">Masuk</th>
-                <th className="px-4 py-3">Pulang</th>
-                <th className="px-4 py-3 text-right">Foto</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+        <Card className="overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Tanggal</TableHead>
+                <TableHead>Masuk</TableHead>
+                <TableHead>Pulang</TableHead>
+                <TableHead className="text-right">Foto</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {days.map((day) => (
-                <tr key={day.workDate}>
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    {formatDate(day.workDate)}
-                  </td>
-                  <td className="px-4 py-3">{day.checkIn ? formatTime(day.checkIn.submittedAt) : '—'}</td>
-                  <td className="px-4 py-3">{day.checkOut ? formatTime(day.checkOut.submittedAt) : '—'}</td>
-                  <td className="px-4 py-3">
+                <TableRow key={day.workDate}>
+                  <TableCell className="font-medium">
+                    {formatDateKey(day.workDate, 'short')}
+                  </TableCell>
+                  <TableCell>
+                    <TimeCell entry={day.checkIn} />
+                  </TableCell>
+                  <TableCell>
+                    <TimeCell entry={day.checkOut} />
+                  </TableCell>
+                  <TableCell>
                     <div className="flex justify-end gap-2">
                       {day.checkIn && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setViewing(day.checkIn)}
-                          className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
                         >
-                          Foto masuk
-                        </button>
+                          <ImageIcon />
+                          Masuk
+                        </Button>
                       )}
                       {day.checkOut && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setViewing(day.checkOut)}
-                          className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
                         >
-                          Foto pulang
-                        </button>
+                          <ImageIcon />
+                          Pulang
+                        </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
 
       {viewing && (
         <PhotoViewer
           src={viewing.photoUrl}
-          title={`Foto ${viewing.type === 'IN' ? 'masuk' : 'pulang'} ${formatDate(viewing.workDate)}`}
+          title={`Foto ${viewing.type === 'IN' ? 'masuk' : 'pulang'} ${formatDateKey(viewing.workDate)}`}
           onClose={() => setViewing(null)}
         />
       )}
-    </section>
+    </div>
+  )
+}
+
+function TimeCell({ entry }: { entry: AttendanceEntry | null }) {
+  if (!entry) return <span className="text-muted-foreground">—</span>
+
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className="tabular-nums">{formatWibTime(entry.submittedAt)}</span>
+      <Badge variant={entry.type === 'IN' ? 'success' : 'neutral'}>
+        {entry.type === 'IN' ? 'Masuk' : 'Pulang'}
+      </Badge>
+    </span>
   )
 }
 
@@ -142,6 +175,3 @@ function groupByDay(rows: AttendanceEntry[]): DayGroup[] {
 
   return [...days.values()].sort((a, b) => b.workDate.localeCompare(a.workDate))
 }
-
-const formatDate = (key: string) => formatDateKey(key, 'short')
-const formatTime = (iso: string) => formatWibTime(iso)
