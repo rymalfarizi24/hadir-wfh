@@ -11,12 +11,20 @@ dan dokumentasi akhir ada di Tahap 5.
 | Fitur | Peran | Keterangan |
 | --- | --- | --- |
 | Login dan logout | Semua | JWT di cookie httpOnly, diarahkan sesuai peran |
+| Dashboard | HRD | Hadir, belum absen, sudah pulang, persentase, daftar belum absen (hari ini WIB) |
 | Daftar karyawan | HRD | Tabel, pencarian nama/NIK, status aktif |
 | Tambah karyawan | HRD | Password awal minimal 8 karakter, role selalu EMPLOYEE |
 | Ubah karyawan | HRD | Ubah data, reset password, nonaktifkan/aktifkan |
 | Absen masuk dan pulang | Karyawan | Kamera langsung atau galeri, satu kali masing-masing per hari (WIB) |
 | Riwayat absensi | Karyawan | Daftar per hari dengan foto sendiri |
 | Monitoring absensi | HRD | Filter tanggal & karyawan, ringkasan, pratinjau foto (lihat saja) |
+
+Tampilan memakai Tailwind CSS dengan komponen gaya shadcn/ui, font Inter, aksen hijau
+`#1A9F74`, dan ikon lucide-react. HRD memakai sidebar (Dashboard, Data Karyawan,
+Monitoring Absensi) dengan jam WIB di header; karyawan memakai tata letak satu kolom
+dengan navigasi bawah agar nyaman di ponsel. Semua angka dashboard berasal dari
+`GET /api/monitoring/dashboard` dan hanya menghitung karyawan aktif (akun HRD tidak
+termasuk).
 
 Karyawan tidak pernah dihapus, hanya dinonaktifkan. Akun yang dinonaktifkan langsung
 kehilangan akses (sesi dicek ulang di setiap request) dan tidak bisa login. HRD
