@@ -13,12 +13,20 @@ Spesifikasi produk ada di [`docs/spesifikasi.md`](docs/spesifikasi.md); aturan k
 - Melihat status absensi hari ini (jam masuk/pulang menurut server).
 - Riwayat absensi sendiri, dikelompokkan per hari, dengan pratinjau foto.
 
+<p align="center">
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/80e0f950-f8a3-4cbb-b777-24222cd44f34" />
+</p>
+
 **Admin HRD**
 
 - Login dan logout.
 - Dashboard: jumlah hadir hari ini, belum absen, sudah pulang, persentase kehadiran, dan daftar karyawan yang belum absen. Hanya karyawan aktif yang dihitung; akun HRD tidak termasuk.
 - Data karyawan: tabel, pencarian berdasarkan nama atau NIK, tambah karyawan, ubah data, reset password, serta nonaktifkan/aktifkan akun.
 - Monitoring absensi: filter per tanggal dan per karyawan, ringkasan, serta pratinjau foto. Hanya bisa dilihat, tidak bisa diubah atau dihapus.
+  
+<p align="center">
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/fe3af9d9-cf13-40ee-9112-4ffa926330bb" />
+</p>
 
 **Aturan absensi yang berlaku**
 
