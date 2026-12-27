@@ -8,6 +8,7 @@ import { AttendanceModule } from './attendance/attendance.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { validateEnv } from './config/env.js';
 import { EmployeeModule } from './employee/employee.module.js';
+import { MonitoringModule } from './monitoring/monitoring.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -20,6 +21,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AuthModule,
     EmployeeModule,
     AttendanceModule,
+    MonitoringModule,
   ],
   controllers: [AppController],
   providers: [AppService],
