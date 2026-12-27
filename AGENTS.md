@@ -8,6 +8,7 @@ Format: `type(scope): description`
 
 - Tulis dalam bahasa Inggris, huruf kecil, kalimat perintah, tanpa titik di akhir.
 - `scope` adalah nama fitur, misalnya `auth`, `employee`, `attendance`, `monitoring`.
+- Tanpa atribusi AI pada commit: jangan menulis `Co-Authored-By: Claude`, `Generated with Claude Code`, atau `Claude-Session`.
 
 | Type     | Dipakai untuk                               |
 | -------- | ------------------------------------------- |
