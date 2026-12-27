@@ -3,6 +3,7 @@ import { useAuth } from '../auth/useAuth'
 import { CameraCapture } from '../components/CameraCapture'
 import { PagePlaceholder } from '../components/PagePlaceholder'
 import { cameraSupported } from '../lib/camera'
+import { formatDateKey, formatWibTime } from '../lib/format'
 import { ApiError } from '../lib/api'
 import {
   ALLOWED_PHOTO_TYPES,
@@ -331,24 +332,8 @@ function StatusRow({
   )
 }
 
-function formatDate(key: string): string {
-  if (!key) return ''
-  return new Intl.DateTimeFormat('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${key}T00:00:00.000Z`))
-}
-
-function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Jakarta',
-  }).format(new Date(iso))
-}
+const formatDate = (key: string) => formatDateKey(key)
+const formatTime = (iso: string) => formatWibTime(iso)
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {

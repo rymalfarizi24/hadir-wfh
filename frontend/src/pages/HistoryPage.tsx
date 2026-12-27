@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { PhotoViewer } from '../components/PhotoViewer'
 import { ApiError } from '../lib/api'
 import { getMyHistory, type AttendanceEntry } from '../lib/attendance'
+import { formatDateKey, formatWibTime } from '../lib/format'
 
 interface DayGroup {
   workDate: string
@@ -142,20 +143,5 @@ function groupByDay(rows: AttendanceEntry[]): DayGroup[] {
   return [...days.values()].sort((a, b) => b.workDate.localeCompare(a.workDate))
 }
 
-function formatDate(key: string): string {
-  return new Intl.DateTimeFormat('id-ID', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${key}T00:00:00.000Z`))
-}
-
-function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Jakarta',
-  }).format(new Date(iso))
-}
+const formatDate = (key: string) => formatDateKey(key, 'short')
+const formatTime = (iso: string) => formatWibTime(iso)
