@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+build/
+coverage/
+
+# environment
+.env
+.env.*
+!.env.example
+
+# uploaded photos
+uploads/
+
+# logs
+*.log
+
+# generated Prisma client
+backend/src/generated/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
