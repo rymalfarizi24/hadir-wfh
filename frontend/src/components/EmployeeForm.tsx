@@ -1,17 +1,18 @@
 import { LoaderCircle } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { FormError } from './Feedback'
-import { Button } from './ui/button'
-import { DialogClose } from './ui/dialog'
-import { Input } from './ui/input'
-import { Label } from './ui/label'
-import { ApiError } from '../lib/api'
+import { toast } from 'sonner'
+import { isSessionExpired, userMessage } from '../lib/errors'
 import {
   createEmployee,
   updateEmployee,
   type CreateEmployeeInput,
   type Employee,
 } from '../lib/employees'
+import { FormError } from './Feedback'
+import { Button } from './ui/button'
+import { DialogClose } from './ui/dialog'
+import { Input } from './ui/input'
+import { Label } from './ui/label'
 
 interface FormState {
   nik: string
@@ -64,6 +65,11 @@ export function EmployeeForm({
       return
     }
 
+    const resettingPassword = editing && form.password.length > 0
+    const pending = toast.loading(
+      editing ? 'Menyimpan perubahan…' : 'Menambah karyawan…',
+    )
+
     setSubmitting(true)
 
     try {
@@ -79,8 +85,36 @@ export function EmployeeForm({
         : await createEmployee(toCreate(form))
 
       onSaved(saved)
+
+      if (editing) {
+        toast.success(
+          resettingPassword ? 'Password direset' : 'Karyawan diperbarui',
+          {
+            id: pending,
+            description: resettingPassword
+              ? `Data ${saved.name} dan password barunya sudah tersimpan.`
+              : `Perubahan data ${saved.name} sudah tersimpan.`,
+          },
+        )
+      } else {
+        toast.success('Karyawan ditambahkan', {
+          id: pending,
+          description: `${saved.name} (${saved.nik}) bisa login dengan password awal yang diisi.`,
+        })
+      }
     } catch (caught) {
-      setError(errorMessage(caught))
+      // An expired session is handled once, by the auth provider.
+      if (isSessionExpired(caught)) {
+        toast.dismiss(pending)
+        return
+      }
+
+      const reason = userMessage(caught, 'Tidak bisa menyimpan data. Coba lagi.')
+      setError(reason)
+      toast.error(editing ? 'Gagal menyimpan perubahan' : 'Gagal menambah karyawan', {
+        id: pending,
+        description: reason,
+      })
     } finally {
       setSubmitting(false)
     }
@@ -190,11 +224,3 @@ function toCreate(form: FormState): CreateEmployeeInput {
   }
 }
 
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    return error.status === 409
-      ? `${error.message}. Periksa kembali NIK dan email.`
-      : error.message
-  }
-  return 'Tidak bisa menyimpan data. Coba lagi.'
-}

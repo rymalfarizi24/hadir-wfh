@@ -1,7 +1,8 @@
-import { ClipboardList, LogOut, ScanFace } from 'lucide-react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { ClipboardList, ScanFace } from 'lucide-react'
+import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { cn } from '../../lib/utils'
+import { LogoutButton } from '../LogoutButton'
 
 const links = [
   { to: '/', label: 'Absensi', icon: ScanFace },
@@ -10,15 +11,9 @@ const links = [
 
 /** One column, big touch targets, comfortable at 375px. */
 export function EmployeeLayout() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
+  const { user } = useAuth()
 
   if (!user) return null
-
-  async function handleLogout() {
-    await logout()
-    navigate('/login', { replace: true })
-  }
 
   return (
     <div className="min-h-dvh bg-muted/40">
@@ -30,14 +25,12 @@ export function EmployeeLayout() {
             </span>
             <span className="truncate font-semibold">HadirWFH</span>
           </div>
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
+          <LogoutButton
+            showLabel={false}
             className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            <LogOut className="size-4" aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">Keluar</span>
-          </button>
+            Keluar
+          </LogoutButton>
         </div>
       </header>
 

@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import type { Role } from '../auth/types'
+import { homeFor, type Role } from '../auth/types'
 import { useAuth } from '../auth/useAuth'
 
 /**
@@ -28,8 +28,4 @@ export function ProtectedRoute({ role }: { role?: Role }) {
   }
 
   return <Outlet />
-}
-
-function homeFor(role: 'EMPLOYEE' | 'HRD'): string {
-  return role === 'HRD' ? '/dashboard' : '/'
 }

@@ -20,7 +20,7 @@ import {
 } from '../components/ui/card'
 import { Progress } from '../components/ui/progress'
 import { Skeleton } from '../components/ui/skeleton'
-import { ApiError } from '../lib/api'
+import { isSessionExpired, userMessage } from '../lib/errors'
 import { formatTodayWib, wibGreeting } from '../lib/format'
 import { getDashboard, type DashboardView } from '../lib/monitoring'
 
@@ -41,11 +41,10 @@ export function DashboardPage() {
         }
       })
       .catch((caught: unknown) => {
-        if (!cancelled) {
+        // An expired session redirects from the auth provider; no banner.
+        if (!cancelled && !isSessionExpired(caught)) {
           setError(
-            caught instanceof ApiError
-              ? caught.message
-              : 'Tidak bisa memuat ringkasan. Coba lagi.',
+            userMessage(caught, 'Tidak bisa memuat ringkasan. Coba lagi.'),
           )
         }
       })
@@ -64,11 +63,11 @@ export function DashboardPage() {
       setData(await getDashboard())
       setError(null)
     } catch (caught) {
-      setError(
-        caught instanceof ApiError
-          ? caught.message
-          : 'Tidak bisa memuat ringkasan. Coba lagi.',
-      )
+      if (!isSessionExpired(caught)) {
+        setError(
+          userMessage(caught, 'Tidak bisa memuat ringkasan. Coba lagi.'),
+        )
+      }
     } finally {
       setLoading(false)
     }

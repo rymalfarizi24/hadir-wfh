@@ -1,6 +1,7 @@
 import { LoaderCircle } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { homeFor } from '../auth/types'
 import { useAuth } from '../auth/useAuth'
 import { FormError } from '../components/Feedback'
 import { Button } from '../components/ui/button'
@@ -13,7 +14,10 @@ import {
 } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
+import { toast } from 'sonner'
 import { ApiError } from '../lib/api'
+import { userMessage } from '../lib/errors'
+import { toastSuccess } from '../lib/feedback'
 
 export function LoginPage() {
   const { user, login } = useAuth()
@@ -25,8 +29,7 @@ export function LoginPage() {
 
   if (user) {
     const from = (location.state as { from?: string } | null)?.from
-    const home = user.role === 'HRD' ? '/dashboard' : '/'
-    const target = from && from !== '/login' ? from : home
+    const target = from && from !== '/login' ? from : homeFor(user.role)
     return <Navigate to={target} replace />
   }
 
@@ -37,15 +40,18 @@ export function LoginPage() {
 
     try {
       // On success `user` is set and the <Navigate> above takes over.
-      await login(email, password)
+      const signedIn = await login(email, password)
+      toastSuccess('Berhasil masuk', `Selamat datang, ${signedIn.name}.`)
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) {
-        setError('Email atau password salah, atau akun tidak aktif.')
-      } else if (caught instanceof ApiError && caught.status === 429) {
-        setError('Terlalu banyak percobaan login. Coba lagi beberapa saat.')
-      } else {
-        setError('Tidak bisa menghubungi server. Coba lagi.')
-      }
+      const message =
+        caught instanceof ApiError && caught.status === 401
+          ? 'Email atau password salah, atau akun tidak aktif.'
+          : userMessage(caught, 'Tidak bisa masuk. Coba lagi.')
+
+      // Shown inline as well: the user's eyes are on the form. A 401 here is
+      // a wrong password, not an expired session, so it always toasts.
+      setError(message)
+      toast.error('Gagal masuk', { description: message })
     } finally {
       setSubmitting(false)
     }

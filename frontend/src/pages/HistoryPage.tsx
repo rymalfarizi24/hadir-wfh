@@ -13,8 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from '../components/ui'
-import { ApiError } from '../lib/api'
 import { getMyHistory, type AttendanceEntry } from '../lib/attendance'
+import { isSessionExpired, userMessage } from '../lib/errors'
 import { formatDateKey, formatWibTime } from '../lib/format'
 
 interface DayGroup {
@@ -40,12 +40,8 @@ export function HistoryPage() {
         }
       })
       .catch((caught: unknown) => {
-        if (!cancelled) {
-          setError(
-            caught instanceof ApiError
-              ? caught.message
-              : 'Tidak bisa memuat riwayat. Coba lagi.',
-          )
+        if (!cancelled && !isSessionExpired(caught)) {
+          setError(userMessage(caught, 'Tidak bisa memuat riwayat. Coba lagi.'))
         }
       })
       .finally(() => {

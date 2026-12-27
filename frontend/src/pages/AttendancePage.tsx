@@ -6,6 +6,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { toast } from 'sonner'
 import { useAuth } from '../auth/useAuth'
 import { CameraCapture } from '../components/CameraCapture'
 import { EmptyState, FormError, FormSuccess } from '../components/Feedback'
@@ -18,7 +19,6 @@ import {
   CardHeader,
   CardTitle,
 } from '../components/ui/card'
-import { ApiError } from '../lib/api'
 import {
   ALLOWED_PHOTO_TYPES,
   MAX_PHOTO_BYTES,
@@ -29,6 +29,8 @@ import {
   type TodayAttendance,
 } from '../lib/attendance'
 import { cameraSupported } from '../lib/camera'
+import { isSessionExpired, userMessage } from '../lib/errors'
+import { toastFailure } from '../lib/feedback'
 import { formatDateKey, formatWibTime } from '../lib/format'
 
 export function AttendancePage() {
@@ -107,14 +109,18 @@ function ClockInCard() {
     setSuccess(null)
 
     if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
-      setFormError('Foto harus berformat JPG atau PNG.')
+      const message = 'Foto harus berformat JPG atau PNG.'
+      setFormError(message)
+      toastFailure('Foto tidak valid', message, undefined)
       setPhoto(null)
       setPreview(null)
       return
     }
 
     if (file.size > MAX_PHOTO_BYTES) {
-      setFormError('Ukuran foto maksimal 5 MB.')
+      const message = 'Ukuran foto maksimal 5 MB.'
+      setFormError(message)
+      toastFailure('Foto terlalu besar', message, undefined)
       setPhoto(null)
       setPreview(null)
       return
@@ -131,10 +137,20 @@ function ClockInCard() {
   }
 
   async function submit(type: AttendanceType) {
+    // The buttons are disabled while `submitting` is set; this is a second guard.
+    if (submitting !== null) return
+
     if (!photo) {
-      setFormError('Pilih atau ambil foto terlebih dahulu.')
+      const message = 'Pilih atau ambil foto terlebih dahulu.'
+      setFormError(message)
+      toastFailure('Foto belum dipilih', message, undefined)
       return
     }
+
+    const action = type === 'IN' ? 'Absen masuk' : 'Absen pulang'
+    const pending = toast.loading(
+      type === 'IN' ? 'Mengunggah foto absen masuk…' : 'Mengunggah foto absen pulang…',
+    )
 
     setSubmitting(type)
     setFormError(null)
@@ -153,11 +169,25 @@ function ClockInCard() {
           : current,
       )
       resetPhoto()
-      setSuccess(
-        type === 'IN' ? 'Absen masuk tercatat.' : 'Absen pulang tercatat.',
-      )
+
+      const message =
+        type === 'IN' ? 'Absen masuk tercatat.' : 'Absen pulang tercatat.'
+      setSuccess(message)
+      toast.success(`${action} berhasil`, {
+        id: pending,
+        description: `${message} Waktu dicatat server (WIB).`,
+      })
     } catch (error) {
-      setFormError(errorMessage(error))
+      // A 401 mid-upload is handled once, by the auth provider.
+      if (isSessionExpired(error)) {
+        toast.dismiss(pending)
+        setFormError(null)
+        return
+      }
+
+      const message = userMessage(error, 'Tidak bisa mengirim absen. Coba lagi.')
+      setFormError(message)
+      toast.error(`${action} gagal`, { id: pending, description: message })
     } finally {
       setSubmitting(null)
     }
@@ -368,19 +398,5 @@ function StatusRow({
 }
 
 function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    switch (error.status) {
-      case 400:
-        return error.message
-      case 409:
-        return `${error.message}. Muat ulang halaman bila status belum berubah.`
-      case 413:
-        return 'Ukuran foto maksimal 5 MB.'
-      case 415:
-        return 'Foto harus berformat JPG atau PNG.'
-      default:
-        return error.message
-    }
-  }
-  return 'Tidak bisa menghubungi server. Coba lagi.'
+  return userMessage(error, 'Tidak bisa menghubungi server. Coba lagi.')
 }

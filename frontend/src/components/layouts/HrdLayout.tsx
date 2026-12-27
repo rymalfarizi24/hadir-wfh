@@ -1,8 +1,9 @@
-import { ClipboardList, LayoutDashboard, LogOut, Users } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { ClipboardList, LayoutDashboard, Users } from 'lucide-react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
-import { WibClock } from '../WibClock'
 import { cn } from '../../lib/utils'
+import { LogoutButton } from '../LogoutButton'
+import { WibClock } from '../WibClock'
 
 const links = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -17,18 +18,12 @@ const titles: Record<string, string> = {
 }
 
 export function HrdLayout() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
+  const { user } = useAuth()
   const location = useLocation()
 
   if (!user) return null
 
   const title = titles[location.pathname] ?? 'HadirWFH'
-
-  async function handleLogout() {
-    await logout()
-    navigate('/login', { replace: true })
-  }
 
   return (
     <div className="min-h-dvh bg-background">
@@ -70,14 +65,9 @@ export function HrdLayout() {
               <p className="text-xs text-muted-foreground">Admin HRD</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            className="mt-2 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <LogOut className="size-4" aria-hidden="true" />
+          <LogoutButton className="mt-2 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
             Keluar
-          </button>
+          </LogoutButton>
         </div>
       </aside>
 

@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthContext'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { EmployeeLayout } from './components/layouts/EmployeeLayout'
 import { HrdLayout } from './components/layouts/HrdLayout'
+import { Toaster } from './components/ui/sonner'
 import { AttendancePage } from './pages/AttendancePage'
 import { DashboardPage } from './pages/DashboardPage'
 import { EmployeesPage } from './pages/EmployeesPage'
@@ -36,6 +37,8 @@ function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+
+        <Toaster />
       </AuthProvider>
     </BrowserRouter>
   )

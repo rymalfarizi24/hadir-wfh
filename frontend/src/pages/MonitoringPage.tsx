@@ -24,8 +24,8 @@ import {
   TableHeader,
   TableRow,
 } from '../components/ui'
-import { ApiError } from '../lib/api'
 import { listEmployees, type Employee } from '../lib/employees'
+import { isSessionExpired, userMessage } from '../lib/errors'
 import { formatDateKey, formatWibTime, wibToday } from '../lib/format'
 import {
   getMonitoring,
@@ -70,7 +70,9 @@ export function MonitoringPage() {
           }
         })
         .catch((caught: unknown) => {
-          if (!cancelled) setError(message(caught))
+          if (!cancelled && !isSessionExpired(caught)) {
+            setError(message(caught))
+          }
         })
         .finally(() => {
           if (!cancelled) setLoading(false)
@@ -270,6 +272,5 @@ function Cell({
 }
 
 function message(error: unknown): string {
-  if (error instanceof ApiError) return error.message
-  return 'Tidak bisa memuat data monitoring. Coba lagi.'
+  return userMessage(error, 'Tidak bisa memuat data monitoring. Coba lagi.')
 }

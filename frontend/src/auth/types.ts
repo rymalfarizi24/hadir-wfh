@@ -8,3 +8,8 @@ export interface User {
   role: Role
   isActive: boolean
 }
+
+/** Where a signed-in user starts: HRD lands on the dashboard. */
+export function homeFor(role: Role): string {
+  return role === 'HRD' ? '/dashboard' : '/'
+}

@@ -23,7 +23,8 @@ import {
   TableHeader,
   TableRow,
 } from '../components/ui'
-import { ApiError } from '../lib/api'
+import { toast } from 'sonner'
+import { isSessionExpired, userMessage } from '../lib/errors'
 import {
   listEmployees,
   updateEmployee,
@@ -89,13 +90,31 @@ export function EmployeesPage() {
     setActionError(null)
     setBusyId(employee.id)
 
+    const activating = !employee.isActive
+    const action = activating ? 'Mengaktifkan' : 'Menonaktifkan'
+    const pending = toast.loading(`${action} ${employee.name}…`)
+
     try {
       const saved = await updateEmployee(employee.id, {
-        isActive: !employee.isActive,
+        isActive: activating,
       })
       handleSaved(saved)
+      toast.success(
+        activating ? 'Akun diaktifkan' : 'Akun dinonaktifkan',
+        {
+          id: pending,
+          description: `${saved.name} ${activating ? 'sekarang bisa login.' : 'tidak bisa login sampai diaktifkan lagi.'}`,
+        },
+      )
     } catch (caught) {
-      setActionError(message(caught))
+      if (isSessionExpired(caught)) {
+        toast.dismiss(pending)
+        return
+      }
+
+      const reason = userMessage(caught, `Tidak bisa ${action.toLowerCase()} akun. Coba lagi.`)
+      setActionError(reason)
+      toast.error(`${action} gagal`, { id: pending, description: reason })
     } finally {
       setBusyId(null)
     }
@@ -256,6 +275,5 @@ export function EmployeesPage() {
 }
 
 function message(error: unknown): string {
-  if (error instanceof ApiError) return error.message
-  return 'Tidak bisa memuat data. Coba lagi.'
+  return userMessage(error, 'Tidak bisa memuat data. Coba lagi.')
 }

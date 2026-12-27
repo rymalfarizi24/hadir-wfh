@@ -43,3 +43,17 @@
     background-color: var(--color-primary-soft);
   }
 }
+
+/*
+ * Sonner is top-right on desktop; on phones, centre it at the top. This must
+ * stay unlayered: Sonner injects its own styles unlayered, and unlayered CSS
+ * beats anything inside @layer regardless of specificity.
+ */
+@media (max-width: 600px) {
+  [data-sonner-toaster][data-x-position="right"] {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(calc(100vw - 2rem), 26rem);
+  }
+}
