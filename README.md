@@ -1,0 +1,80 @@
+# HadirWFH
+
+Aplikasi absensi karyawan WFH (bukti foto) dan monitoring absensi untuk Admin HRD.
+Spesifikasi lengkap ada di [`docs/spesifikasi.md`](docs/spesifikasi.md); aturan kontribusi ada di [`AGENTS.md`](AGENTS.md).
+
+Tahap saat ini: **fondasi dan autentikasi** (Tahap 1). Absensi, data karyawan, dan
+monitoring menyusul di tahap berikutnya; halaman-halamannya sudah ada sebagai
+penanda dan dilindungi peran.
+
+## Prasyarat
+
+- Node.js 24+ dan [pnpm](https://pnpm.io/) 10+
+- MySQL 8 (mis. dari Laragon/XAMPP)
+- REST API di `backend/`, React + Vite + Tailwind di `frontend/`
+
+## Menjalankan
+
+1. **Database.** Buat database `hadirwfh` di MySQL, lalu siapkan environment backend:
+
+   ```bash
+   cp backend/.env.example backend/.env
+   ```
+
+   Isi `DATABASE_URL`. Buat `JWT_SECRET` minimal 32 byte:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"
+   ```
+
+2. **Instal dependensi** (dari root, atau per folder):
+
+   ```bash
+   pnpm --dir backend install
+   pnpm --dir frontend install
+   ```
+
+3. **Migrasi dan data contoh:**
+
+   ```bash
+   pnpm --dir backend exec prisma migrate deploy
+   pnpm --dir backend seed
+   ```
+
+4. **Jalankan aplikasi** (dua terminal):
+
+   ```bash
+   pnpm --dir backend start:dev     # API di http://localhost:3000/api
+   pnpm --dir frontend dev          # UI di http://localhost:5173
+   ```
+
+   Vite mem-proxy `/api` ke backend, sehingga cookie dan proteksi CSRF berjalan
+   seolah satu origin.
+
+## Akun contoh
+
+Dibuat oleh `pnpm --dir backend seed` (idempoten). Data ini fiktif, bukan karyawan asli.
+
+| Peran    | Email                | Password               |
+| -------- | -------------------- | ---------------------- |
+| Admin HRD| `hrd@hadirwfh.test`  | `HrdPassword123`       |
+| Karyawan | `budi@hadirwfh.test` | `EmployeePassword123`  |
+| Karyawan | `citra@hadirwfh.test`| `EmployeePassword123`  |
+
+## Tes dan pemeriksaan
+
+```bash
+pnpm --dir backend test        # unit (Vitest)
+pnpm --dir backend test:e2e    # e2e; memakai database hadirwfh_e2e (dibuat otomatis)
+pnpm --dir backend lint
+pnpm --dir frontend lint
+pnpm --dir frontend build
+```
+
+## Catatan keamanan
+
+- Login memakai JWT di cookie `httpOnly`, `SameSite=Lax` (set `COOKIE_SECURE=true`
+  saat berjalan di HTTPS).
+- Percobaan login dibatasi (5 per menit dan 20 per jam per IP).
+- Request yang mengubah data dari origin lain ditolak (`enableCsrfProtection`).
+- Password di-hash dengan scrypt (`PasswordHasher` dari `@nestjs/authentication`).
