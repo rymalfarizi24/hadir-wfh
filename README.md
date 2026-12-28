@@ -14,7 +14,7 @@ Spesifikasi produk ada di [`docs/spesifikasi.md`](docs/spesifikasi.md).
 - Riwayat absensi sendiri, dikelompokkan per hari, dengan pratinjau foto.
 
 <p align="center">
-<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/80e0f950-f8a3-4cbb-b777-24222cd44f34" />
+  <img width="1000" alt="image" src="https://github.com/user-attachments/assets/4bd3fdcd-51bf-46d8-bfbd-e6e6a357652b" />
 </p>
 
 **Admin HRD**
@@ -25,7 +25,7 @@ Spesifikasi produk ada di [`docs/spesifikasi.md`](docs/spesifikasi.md).
 - Monitoring absensi: filter per tanggal dan per karyawan, ringkasan, serta pratinjau foto. Hanya bisa dilihat, tidak bisa diubah atau dihapus.
   
 <p align="center">
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/fe3af9d9-cf13-40ee-9112-4ffa926330bb" />
+  <img width="1000" alt="image" src="https://github.com/user-attachments/assets/32e34282-87c7-417e-82aa-66c7691a12d4" />
 </p>
 
 **Aturan absensi yang berlaku**
