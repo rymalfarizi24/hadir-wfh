@@ -2,7 +2,7 @@
 
 Aplikasi web absensi karyawan WFH dengan bukti foto, sekaligus monitoring absensi untuk Admin HRD. Karyawan mencatat absen masuk dan pulang dari browser (kamera langsung atau file), sedangkan HRD mengelola data karyawan dan melihat absensi semua orang.
 
-Spesifikasi produk ada di [`docs/spesifikasi.md`](docs/spesifikasi.md); aturan kontribusi ada di [`AGENTS.md`](AGENTS.md).
+Spesifikasi produk ada di [`docs/spesifikasi.md`](docs/spesifikasi.md).
 
 ## Fitur
 
@@ -190,7 +190,6 @@ hadirwfh2/
 │  ├─ index.html
 │  └─ vite.config.ts            # proxy /api ke backend
 ├─ docs/                        # spesifikasi dan acuan desain
-├─ AGENTS.md                    # aturan kontribusi (format commit, alur kerja)
 └─ package.json                 # husky + commitlint
 ```
 
@@ -282,6 +281,6 @@ Jika sebuah baris absensi menunjuk ke file yang hilang, endpoint foto mengembali
 
 ## Kontribusi
 
-- Ikuti aturan di [`AGENTS.md`](AGENTS.md), termasuk format commit `type(scope): description`.
+- Commit memakai format `type(scope): description`, mis. `fix(employee): reject duplicate nik`.
 - Commit message diperiksa otomatis oleh commitlint lewat hook husky saat `git commit`.
 - Jangan commit `backend/.env`, `node_modules`, `backend/uploads`, atau `backend/src/generated`.

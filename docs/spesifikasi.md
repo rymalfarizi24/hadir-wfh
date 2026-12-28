@@ -119,7 +119,3 @@ Backend NestJS (TypeScript) dengan Prisma ORM 7 dan MySQL. Frontend React (TypeS
 | 3    | Absensi, riwayat, dan monitoring (F02–F04, F08) |
 | 4    | Pengujian dan perbaikan                         |
 | 5    | Cadangan, deploy, dan dokumentasi               |
-
-## Instruksi untuk AI Agent
-
-> Bangun aplikasi HadirWFH sesuai dokumen spesifikasi ini. Sebelum menulis kode, sebutkan hal yang belum jelas dan buat rencana bertahap. Kerjakan satu tahap per langkah sesuai jadwal. Di setiap tahap, tulis tes, jalankan, lalu laporkan hasilnya sebelum lanjut. Jangan menambah fitur di luar ruang lingkup. Gunakan data contoh, bukan data karyawan asli. Sertakan seeder satu akun HRD dan README cara menjalankan aplikasi. Ikuti aturan commit di AGENTS.md.
